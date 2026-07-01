@@ -19,7 +19,16 @@ namespace myApp
             foreach (ZipArchiveEntry entry in archive.Entries)
             {
  
-                    entry.ExtractToFile(Path.Combine(extractPath, entry.FullName));
+                    string destRoot = Path.GetFullPath(extractPath);
+                    if (!destRoot.EndsWith(Path.DirectorySeparatorChar))
+                        destRoot += Path.DirectorySeparatorChar;
+                    string destPath = Path.GetFullPath(Path.Combine(destRoot, entry.FullName));
+                    if (!destPath.StartsWith(destRoot, StringComparison.Ordinal))
+                    {
+                        Console.WriteLine("Skipping entry outside extract path: " + entry.FullName);
+                        continue;
+                    }
+                    entry.ExtractToFile(destPath);
                     Console.WriteLine(extractPath);
                 }
             }

@@ -12,7 +12,13 @@ namespace WebFox.Controllers.PathTraversal
         public void Test(string userInput)    
         {
             string[] lines = { "First line", "Second line", "Third line" };
-            using var outputFile = new StreamWriter(RootFolder + userInput);
+            var rootFull = Path.GetFullPath(RootFolder);
+            if (!rootFull.EndsWith(Path.DirectorySeparatorChar))
+                rootFull += Path.DirectorySeparatorChar;
+            var fullPath = Path.GetFullPath(Path.Combine(rootFull, userInput));
+            if (!fullPath.StartsWith(rootFull, System.StringComparison.Ordinal))
+                throw new System.UnauthorizedAccessException("Path traversal attempt detected.");
+            using var outputFile = new StreamWriter(fullPath);
             foreach (var line in lines)
                 outputFile.WriteLine(line);
         }

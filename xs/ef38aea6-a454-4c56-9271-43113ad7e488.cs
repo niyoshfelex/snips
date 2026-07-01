@@ -17,7 +17,8 @@ namespace WebFox.Controllers
         {
             var context = this.ControllerContext.HttpContext;
 
-            await context.Response.WriteAsync("<body>"+ userInfo +"</body>");
+            var encoded = System.Net.WebUtility.HtmlEncode(userInfo);
+            await context.Response.WriteAsync("<body>"+ encoded +"</body>");
 
         }
     }

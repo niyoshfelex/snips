@@ -12,7 +12,11 @@ router.post("/list-users", (req, res) => {
     } 
 
     //doing something with the code
-    res.send(someArr.join(','));
+    const escapeHtml = (s) => String(s).replace(/[&<>"'`]/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'
+    })[c]);
+    res.type('text/plain');
+    res.send(someArr.map(escapeHtml).join(','));
 });
 
 

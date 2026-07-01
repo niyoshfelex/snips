@@ -4,8 +4,8 @@ end
 class UsersController < ApplicationController
 def update
 con = Mysql.new 'localhost', 'user', 'pwd'
-con.query 'UPDATE users set name = ' + params[:name] +
-' where id = ' + params[:id]
+stmt = con.prepare('UPDATE users SET name = ? WHERE id = ?')
+stmt.execute(params[:name], params[:id])
 con.close
 end
 end

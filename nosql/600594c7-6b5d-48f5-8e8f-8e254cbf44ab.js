@@ -37,7 +37,13 @@ router.post('/customers/find', async (req, res) => {
     const db = client.db(config.MONGODB_DB_NAME);
     const customers = db.collection("customers")
 
-    let name = req.body.name
+    // Reject non-string input so operator objects like {$ne: ""}
+    // cannot be injected into the query.
+    if (typeof req.body.name !== 'string') {
+        db.close();
+        return res.status(400).json({ status: "Error", message: "Invalid name" });
+    }
+    let name = String(req.body.name)
     let myobj = { name: name };
     customers.findOne(myobj, function (err, result) {
         if (err) throw err;

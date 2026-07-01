@@ -27,35 +27,21 @@
                         userBean = (ProductAccess)session.getAttribute("USER_IN_SESSION");
                         if(userBean == null) {
                           ^^^ 1.9) if there is no session server side for this request, follow into this branch...
-                          
-                            try {
-                                userBean = new ProductAccess();
-                                userBean.setCredentialId("");
-                                userBean.setAdminPasswordReset(true);
-                                userBean.setProductId("cloupia_service_portal");
-                                userBean.setProfileId(0);
-                                userBean.setRestKey(httpRequest.getHeader("X-Starship-Request-Key"));
-                                userBean.setStarshipUserId(httpRequest.getHeader("X-Starship-UserName-Key"));
-                                userBean.setLoginName("admin");
-                                  ^^^ 1.10) and create a new session with the user as "admin"!
-                                  
-                                userBean.setStarshipSessionId(httpRequest.getHeader("X-Starship-UserSession-Key"));
-                                requestedUri = httpRequest.getHeader("X-Starship-UserRoles-Key");
-                                userBean.setAccessLevel(requestedUri);
-                                if(requestedUri != null && requestedUri.equalsIgnoreCase("admin")) {
-                                    AuthenticationManager authmgr = AuthenticationManager.getInstance();
-                                    userBean.setAccessLevel("Admin");
-                                    authmgr.evaluateAllowedOperations(userBean);
-                                }
 
-                                session.setAttribute("USER_IN_SESSION", userBean);
-                                session.setAttribute("DEFAULT_URL", STARSHIP_DEFAULT_URL);
-                                logger.info("userBean:" + userBean.getAccessLevel());
-                            } catch (Exception var12) {
-                                logger.info("username/password wrong for rest api access - " + var12.getMessage());
-                            }
-
-                            logger.info("userBean: " + userBean.getAccessLevel());
+                            // SECURITY: Do NOT build an authenticated/admin session from
+                            // client-supplied X-Starship-* headers. These headers are
+                            // unauthenticated and trivially spoofable, so trusting them
+                            // (loginName=admin, access level from X-Starship-UserRoles-Key)
+                            // is an authentication bypass (CWE-290).
+                            //
+                            // With no verified SAMLResponse present, there is no proof of
+                            // identity for this request. We therefore refuse to establish
+                            // any identity from the headers and fall through to the normal
+                            // authentication flow, which is responsible for challenging the
+                            // caller (e.g. redirecting to the IdP). Legitimate authenticated
+                            // requests (validated SAMLResponse / existing verified session)
+                            // are unaffected because they never reach this branch.
+                            logger.info("Unauthenticated Starship request without a validated SAMLResponse; ignoring X-Starship-* headers and falling through to normal authentication.");
                         }
 
                         chain.doFilter(request, response);

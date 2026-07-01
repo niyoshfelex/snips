@@ -11,6 +11,7 @@ from hashlib import sha256
 from cStringIO import StringIO
 import random
 import string
+import json
 
 import os
 import sys
@@ -38,7 +39,7 @@ SECRET_KEY = 'you will never guess'
 if not os.path.exists('.secret'):
     with open(".secret", "w") as f:
         secret = ''.join(random.choice(string.ascii_letters + string.digits)
-                         for x in range(4))
+                         for x in range(32))
         f.write(secret)
 with open(".secret", "r") as f:
     cookie_secret = f.read().strip()
@@ -80,7 +81,7 @@ def reminder():
             flash("Message cleared, tell us when you have found more brains.")
         else:
             flash("We will remember where you find your brains.")
-        location = b64e(pickle.dumps(location))
+        location = b64e(json.dumps(location))
         cookie = make_cookie(location, cookie_secret)
         response = redirect(url_for('home'))
         response.set_cookie('location', cookie)
@@ -117,15 +118,6 @@ def _hook_call(func):
     return wrapper
 
 
-def loads(strs):
-    reload(pickle)
-    files = StringIO(strs)
-    unpkler = pickle.Unpickler(files)
-    unpkler.dispatch[pickle.REDUCE] = _hook_call(
-        unpkler.dispatch[pickle.REDUCE])
-    return unpkler.load()
-
-
 def getlocation():
     cookie = request.cookies.get('location')
     if not cookie:
@@ -134,7 +126,7 @@ def getlocation():
     if not safe_str_cmp(calc_digest(location, cookie_secret), digest):
         flash("Hey! This is not a valid cookie! Leave me alone.")
         return False
-    location = loads(b64d(location))
+    location = json.loads(b64d(location))
     return location
 
 

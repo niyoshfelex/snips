@@ -74,8 +74,16 @@ def article():
     if page.find('flag') >= 0:
         page = 'notallowed.txt'
 
+    articles_base = os.path.realpath('/home/golem/articles')
+    # Strip any directory components, then confirm the resolved path
+    # stays within the articles base directory (blocks path traversal).
+    safe_name = os.path.basename(page)
+    requested_path = os.path.realpath(os.path.join(articles_base, safe_name))
+
     try:
-        template = open('/home/golem/articles/{}'.format(page)).read()
+        if requested_path != articles_base and not requested_path.startswith(articles_base + os.sep):
+            raise Exception('Invalid article name')
+        template = open(requested_path).read()
     except Exception as e:
         template = e
 

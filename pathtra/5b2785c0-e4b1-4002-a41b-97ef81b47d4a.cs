@@ -13,7 +13,13 @@ namespace WebFox.Controllers.PathTraversal
         {    
             try
             {
-                var fullPath = Path.Combine(RootFolder, userInput);
+                var rootFull = Path.GetFullPath(RootFolder);
+                if (!rootFull.EndsWith(Path.DirectorySeparatorChar))
+                    rootFull += Path.DirectorySeparatorChar;
+                var fileName = Path.GetFileName(userInput);
+                var fullPath = Path.GetFullPath(Path.Combine(rootFull, fileName));
+                if (!fullPath.StartsWith(rootFull, StringComparison.Ordinal))
+                    throw new UnauthorizedAccessException("Path traversal attempt detected.");
                 System.IO.File.Delete(fullPath);
             }    
             catch (IOException ioExp)    

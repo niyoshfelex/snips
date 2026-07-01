@@ -34,6 +34,22 @@ lass Utils
             FileInputStream file = new FileInputStream(filename);
             ObjectInputStream in = new ObjectInputStream(file);
 
+            // Restrict deserialization to an allowlist of expected classes to
+            // prevent arbitrary/gadget-chain object instantiation (CWE-502).
+            in.setObjectInputFilter(filterInfo -> {
+                Class<?> clazz = filterInfo.serialClass();
+                if (clazz == null) {
+                    return ObjectInputFilter.Status.ALLOWED;
+                }
+                if (clazz == LogFile.class
+                        || clazz == String.class
+                        || clazz == Number.class
+                        || Number.class.isAssignableFrom(clazz)) {
+                    return ObjectInputFilter.Status.ALLOWED;
+                }
+                return ObjectInputFilter.Status.REJECTED;
+            });
+
             // Deserialization of the object to file
 
             System.out.println("Deserializing from " + filename);
