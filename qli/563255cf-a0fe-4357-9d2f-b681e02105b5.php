@@ -14,7 +14,10 @@ if (strlen($_GET['id']) < 1) {
   // an injection. The query result only returns a row count, making
   // it blind. It can be exploited based on whether the server
   // responds with "Yes!" or "No!"
-  $count = $db->querySingle('select count(*) from secrets where id = ' . $_GET['id']);
+  $stmt = $db->prepare('select count(*) from secrets where id = :id');
+  $stmt->bindValue(':id', $_GET['id'], SQLITE3_INTEGER);
+  $result = $stmt->execute();
+  $count = $result->fetchArray(SQLITE3_NUM)[0];
 
   if ($count > 0) {
     echo 'Yes!';

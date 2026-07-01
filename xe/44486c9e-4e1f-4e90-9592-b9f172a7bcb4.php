@@ -1,8 +1,8 @@
 <?php
-libxml_disable_entity_loader (false);
 $xmlfile = file_get_contents('php://input');
 $dom = new DOMDocument();
-$dom->loadXML($xmlfile, LIBXML_NOENT | LIBXML_DTDLOAD);
+// Do not resolve external entities or load DTDs (CWE-611 XXE).
+$dom->loadXML($xmlfile);
 $info = simplexml_import_dom($dom);
 $name = $info->name;
 $tel = $info->tel;

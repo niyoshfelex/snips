@@ -8,6 +8,17 @@
 </form>
 
 <?php
-include("includes/".$_GET['library'].".php"); 
+$library = isset($_GET['library']) ? (string)$_GET['library'] : '';
+if (preg_match('/^[A-Za-z0-9_-]+$/', $library)) {
+    $base = realpath(__DIR__ . '/includes');
+    $target = realpath($base . '/' . basename($library) . '.php');
+    if ($base !== false && $target !== false && strpos($target, $base . DIRECTORY_SEPARATOR) === 0) {
+        include($target);
+    } else {
+        echo 'Invalid library.';
+    }
+} else {
+    echo 'Invalid library.';
+}
 ?>
 

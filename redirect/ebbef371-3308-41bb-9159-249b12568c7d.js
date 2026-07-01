@@ -12,10 +12,19 @@ router.get('/login',function(req, res){
     }
 }); 
 
+// Only allow safe relative paths; reject absolute/external URLs (open redirect).
+function safeRedirectTarget(target) {
+    if (typeof target !== 'string') return '/';
+    if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {
+        return encodeURI(target);
+    }
+    return '/';
+}
+
 router.get('/goto',function(req, res){
-    let url = encodeURI(req.query.url); //vulnerability
+    let url = safeRedirectTarget(req.query.url);
     res.redirect(url);
-}); 
+});
 
 
 module.exports = router

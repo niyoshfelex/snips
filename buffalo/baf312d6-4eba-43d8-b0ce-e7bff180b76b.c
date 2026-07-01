@@ -13,18 +13,26 @@ ep->setexport(1);
 if (strncmp(ep->getval(), ":", 1) && strncmp(ep->getval(), "UNIX", 5)) {
 return;
 }
-char hbuf{256];
+char hbuf[256];
 const char *cp2 = strrchr(ep->getval(), ':');
-int maxlen = sizeof(hbuf)-strlen(cp2)-1;
+/* Reject a DISPLAY suffix that cannot fit alongside a hostname. */
+if (strlen(cp2) >= sizeof(hbuf)) {
+return;
+}
+int maxlen = (int)sizeof(hbuf) - (int)strlen(cp2) - 1;
+if (maxlen <= 0) {
+return;
+}
 gethostname(hbuf, maxlen);
 hbuf[maxlen] = 0;
-if (!strehr(hbuf, '.')) {
+if (!strchr(hbuf, '.')) {
 struct hostent *h = gethostbyname(hbuf);
-if (h) {}
+if (h) {
 strncpy(hbuf, h->h_name, maxlen);
-hbuf(maxlen] = 0;
+hbuf[maxlen] = 0;
 }
 }
-strcat(hbuf, cp2);
+/* Bounded append: only room for what maxlen left behind. */
+strncat(hbuf, cp2, sizeof(hbuf) - strlen(hbuf) - 1);
 ep->define("DISPLAY", hbuf);
 }

@@ -62,7 +62,13 @@ router.post('/customers/login', async (req, res) => {
     const db = client.db(config.MONGODB_DB_NAME);
     const customers = db.collection("customers")
 
-    let myobj = { email: req.body.email, password: req.body.password };
+    // Coerce credentials to strings so operator objects like {$ne: ""}
+    // cannot be injected into the query.
+    if (typeof req.body.email !== 'string' || typeof req.body.password !== 'string') {
+        db.close();
+        return res.status(400).json({ status: "Error", message: "Invalid credentials" });
+    }
+    let myobj = { email: String(req.body.email), password: String(req.body.password) };
     customers.findOne(myobj, function (err, result) {
         if (err) throw err;
         db.close();

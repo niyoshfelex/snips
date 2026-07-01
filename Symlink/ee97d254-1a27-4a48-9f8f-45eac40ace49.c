@@ -1,21 +1,28 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
- 
+#include <fcntl.h>
+#include <errno.h>
+
 #define MY_TMP_FILE "/tmp/file.tmp"
- 
- 
+
+
 int main(int argc, char* argv[])
 {
-    FILE * f;
-    if (!access(MY_TMP_FILE, F_OK)) {
-        printf external link("File exists!\n");
+    FILE * tmpFile;
+    /* Atomically create the file, failing if it already exists or is a
+       symlink, eliminating the access()/fopen() TOCTOU race. */
+    int fd = open(MY_TMP_FILE, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    if (fd == -1) {
+        if (errno == EEXIST) {
+            printf("File exists!\n");
+        }
         return EXIT_FAILURE;
     }
-    /* At this point the attacker creates a symlink from /tmp/file.tmp to /etc/passwd */
-    tmpFile = fopen(MY_TMP_FILE, "w");
- 
+
+    tmpFile = fdopen(fd, "w");
     if (tmpFile == NULL) {
+        close(fd);
         return EXIT_FAILURE;
     }
  

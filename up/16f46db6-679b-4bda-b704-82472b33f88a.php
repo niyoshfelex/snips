@@ -12,17 +12,17 @@ if (!file_exists($userdir)) {
     mkdir($userdir);
 }
 
-$disallowed_ext = array(
-    "php",
-    "php3",
-    "php4",
-    "php5",
-    "php7",
-    "pht",
-    "phtm",
-    "phtml",
-    "phar",
-    "phps",
+// Strict allowlist: real image type => safe extension.
+$allowed_ext = array(
+    "jpg",
+    "jpeg",
+    "png",
+    "gif",
+);
+$type_to_ext = array(
+    IMAGETYPE_JPEG => "jpg",
+    IMAGETYPE_PNG  => "png",
+    IMAGETYPE_GIF  => "gif",
 );
 
 
@@ -34,36 +34,27 @@ if (isset($_POST["upload"])) {
     $tmp_name = $_FILES["image"]["tmp_name"];
     $name = $_FILES["image"]["name"];
     $parts = explode(".", $name);
-    $ext = array_pop($parts);
+    $ext = strtolower(array_pop($parts));
 
-    if (empty($parts[0])) {
-        array_shift($parts);
-    }
-
-    if (count($parts) === 0) {
-        die("lol filename is empty");
-    }
-
-    if (in_array($ext, $disallowed_ext, TRUE)) {
+    // Enforce a strict extension allowlist (case-insensitive).
+    if (!in_array($ext, $allowed_ext, TRUE)) {
         die("lol nice try, but im not stupid dude...");
     }
 
-    $image = file_get_contents($tmp_name);
-    if (mb_strpos($image, "<?") !== FALSE) {
-        die("why would you need php in a pic.....");
-    }
-
-    if (!exif_imagetype($tmp_name)) {
+    // Verify the real image type from the content, not the name.
+    $image_type = exif_imagetype($tmp_name);
+    if ($image_type === FALSE || !isset($type_to_ext[$image_type])) {
         die("not an image.");
     }
 
     $image_size = getimagesize($tmp_name);
-    if ($image_size[0] !== 1337 || $image_size[1] !== 1337) {
+    if ($image_size === FALSE || $image_size[0] !== 1337 || $image_size[1] !== 1337) {
         die("lol noob, your pic is not l33t enough");
     }
 
-    $name = implode(".", $parts);
-    move_uploaded_file($tmp_name, $userdir . $name . "." . $ext);
+    // Rename to a safe generated filename with the verified extension.
+    $safe_name = bin2hex(random_bytes(16)) . "." . $type_to_ext[$image_type];
+    move_uploaded_file($tmp_name, $userdir . $safe_name);
 }
 
 echo "<h3>Your <a href=$userdir>files</a>:</h3><ul>";

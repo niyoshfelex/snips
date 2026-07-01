@@ -13,6 +13,7 @@ namespace WebFox.Controllers
         public void DoXxe(String xmlString)
         {
             XmlDocument xmlDoc = new XmlDocument();
+            xmlDoc.XmlResolver = null; // Disable external entity/DTD resolution (prevents XXE).
             xmlDoc.LoadXml(xmlString);
         }
     }

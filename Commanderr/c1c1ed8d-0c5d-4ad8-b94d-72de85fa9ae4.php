@@ -8,6 +8,11 @@
 
 <pre>
 <?php
-    system("whois " . $_POST["domain"]);
+    $domain = isset($_POST["domain"]) ? $_POST["domain"] : "";
+    if (preg_match('/^[A-Za-z0-9.-]+$/', $domain)) {
+        system("whois " . escapeshellarg($domain));
+    } else {
+        echo "malformed domain name";
+    }
  ?>
 </pre>

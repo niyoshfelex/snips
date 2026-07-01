@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace WebFox.Controllers
@@ -10,7 +12,13 @@ namespace WebFox.Controllers
         [HttpGet("{user}")]
         public void XPATH(string user)
         {
-            // Load the document and set the root element.  
+            // Reject anything outside a safe charset to prevent XPath injection.
+            if (user == null || !Regex.IsMatch(user, "^[A-Za-z0-9_.-]+$"))
+            {
+                throw new ArgumentException("Invalid user value.", nameof(user));
+            }
+
+            // Load the document and set the root element.
             XmlDocument doc = new XmlDocument();
             doc.Load("bookstore.xml");
             XmlNode root = doc.DocumentElement;

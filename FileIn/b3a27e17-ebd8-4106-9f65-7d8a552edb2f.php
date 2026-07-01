@@ -9,6 +9,17 @@
 </form>
 
 <?php
-include('includes/class_'.addslashes($_POST['class']).'.php');
+$class = isset($_POST['class']) ? (string)$_POST['class'] : '';
+if (preg_match('/^[A-Za-z0-9_]+$/', $class)) {
+    $base = realpath(__DIR__ . '/includes');
+    $target = realpath($base . '/class_' . basename($class) . '.php');
+    if ($base !== false && $target !== false && strpos($target, $base . DIRECTORY_SEPARATOR) === 0) {
+        include($target);
+    } else {
+        echo 'Invalid class.';
+    }
+} else {
+    echo 'Invalid class.';
+}
 ?>
 

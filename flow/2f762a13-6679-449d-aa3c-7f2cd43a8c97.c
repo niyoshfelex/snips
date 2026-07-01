@@ -28,53 +28,77 @@ int ProcessImage(char* filename){
 
 	printf("\n\tHeader\twidth\theight\tdata\t\r\n");
 
+	/* Sane upper bound on image dimensions to prevent arithmetic overflow. */
+	const int MAX_DIM = 100000;
+
 	while(fread(&img,sizeof(img),1,fp)>0){
-		printf("\n\t%s\t%d\t%d\t%s\r\n",img.header,img.width,img.height,img.data);
-	
-		int size1 = img.width + img.height; //Vulnerability: integer overflow
-		char* buff1=(char*)malloc(size1);
+		printf("\n\t%.4s\t%d\t%d\t%.10s\r\n",img.header,img.width,img.height,img.data);
 
-		memcpy(buff1,img.data,sizeof(img.data)); //Vulnerability: no data buffer size/malloc success check?
-		free(buff1);
-	
-		if (size1/2==0){
-			free(buff1); //Vulnerability: double free
-		}
-		else{
-			if(size1 == 123456){
-				buff1[0]='a'; //Vulnerability: use after free
-			}
+		/* Validate dimensions: no negatives, no zero height (div-by-zero),
+		   and bound them so subsequent arithmetic cannot overflow. */
+		if (img.width < 0 || img.height <= 0 ||
+		    img.width > MAX_DIM || img.height > MAX_DIM) {
+			fprintf(stderr, "Invalid image dimensions.\n");
+			break;
 		}
 
-		int size2 = img.width - img.height+100; //Vulnerability: integer underflow
-		//printf("Size1:%d",size1);
-		char* buff2=(char*)malloc(size2);
+		/* size1 = width + height, computed in size_t; inputs are bounded
+		   above so no wraparound is possible. */
+		size_t size1 = (size_t)img.width + (size_t)img.height;
+		char* buff1 = (char*)malloc(size1);
+		if (buff1 == NULL) {
+			fprintf(stderr, "Allocation failed.\n");
+			break;
+		}
+		/* Only copy what fits in buff1. */
+		{
+			size_t n = sizeof(img.data) < size1 ? sizeof(img.data) : size1;
+			memcpy(buff1, img.data, n);
+		}
+		if (size1 == 123456) {
+			buff1[0] = 'a';
+		}
+		free(buff1); /* freed exactly once, no use afterwards */
 
-		memcpy(buff2,img.data,sizeof(img.data));
+		/* size2 = width - height + 100; guarded to stay non-negative. */
+		long size2_signed = (long)img.width - (long)img.height + 100;
+		if (size2_signed < (long)sizeof(img.data)) {
+			size2_signed = (long)sizeof(img.data);
+		}
+		size_t size2 = (size_t)size2_signed;
+		char* buff2 = (char*)malloc(size2);
+		if (buff2 == NULL) {
+			fprintf(stderr, "Allocation failed.\n");
+			break;
+		}
+		memcpy(buff2, img.data, sizeof(img.data));
 
-		int size3= img.width/img.height;
-		//printf("Size2:%d",size3);
+		int size3 = img.width / img.height; /* height != 0, checked above */
 
 		char buff3[10];
-		char* buff4 =(char*)malloc(size3);
-		memcpy(buff4,img.data,sizeof(img.data));
-
-		char OOBR_stack = buff3[size3+100]; //Vulnerability: out of bound read (stack)
-		char OOBR_heap = buff4[100];
-
-		buff3[size3+100]='c'; //Vulnerability: out of bound write (Stack)
-		buff4[100]='c'; //Vulnerability: out of bound write (Heap)
-
-		if(size3>10){
-				buff4=0; //memory leak?
+		/* buff4 must be large enough for the data we copy into it. */
+		size_t size4 = (size_t)size3 > sizeof(img.data) ? (size_t)size3 : sizeof(img.data);
+		char* buff4 = (char*)malloc(size4);
+		if (buff4 == NULL) {
+			fprintf(stderr, "Allocation failed.\n");
+			free(buff2);
+			break;
 		}
-		else{
-			free(buff4);
+		memcpy(buff4, img.data, sizeof(img.data));
+
+		/* Access buff3/buff4 only within their bounds. */
+		if (size3 >= 0 && (size_t)size3 < sizeof(buff3)) {
+			buff3[size3] = 'c';
+		}
+		if (size4 > 0) {
+			buff4[size4 - 1] = 'c';
 		}
 
+		free(buff4); /* freed exactly once */
 		free(buff2);
 	}
 	fclose(fp);
+	return 0;
 }
 
 int main(int argc,char **argv)

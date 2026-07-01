@@ -12,10 +12,13 @@ int main(int argc, char *argv[]) {
   buf[0] = '\0';
   printf(msg);
   while (argc) {
-    sprintf(out, "argument %d is %s\n", argc-1, argv[argc-1]);
+    snprintf(out, sizeof(out), "argument %d is %s\n", argc-1, argv[argc-1]);
     argc--;
-    strncat(buf,out,sizeof(buf)-len-1);
-    len = strlen(buf);
+    if (len < (int)sizeof(buf) - 1) {
+      size_t remaining = sizeof(buf) - len - 1;
+      strncat(buf, out, remaining);
+      len = strlen(buf);
+    }
   }
   printf("%s",buf);
   return 0;

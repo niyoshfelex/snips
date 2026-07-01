@@ -9,9 +9,18 @@
 
 
 <?php
-if (substr($_POST['file'], -4, 4) != '.php')
- echo file_get_contents($_POST['file']);
-else
- echo 'You are not allowed to see source files!'."\n";
+$file = isset($_POST['file']) ? (string)$_POST['file'] : '';
+if ($file !== '' && preg_match('/^[A-Za-z0-9_.-]+$/', $file) && strpos($file, '..') === false) {
+    $base = realpath(__DIR__ . '/pages');
+    $target = realpath($base . '/' . basename($file));
+    if ($base !== false && $target !== false && strpos($target, $base . DIRECTORY_SEPARATOR) === 0
+        && is_file($target) && substr($target, -4) !== '.php') {
+        echo file_get_contents($target);
+    } else {
+        echo 'You are not allowed to see source files!'."\n";
+    }
+} else {
+    echo 'You are not allowed to see source files!'."\n";
+}
 ?>
 

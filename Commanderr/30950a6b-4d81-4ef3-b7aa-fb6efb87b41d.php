@@ -4,6 +4,8 @@ require_once("kontrol.php");
 $opt=$_POST['opt'];
 $lsid=$_POST['lsid'];
 $sharetype=$_POST['lssharetype'];
+if (!preg_match('/^[0-9]+$/', (string)$lsid)) die("Invalid lsid");
+if (!preg_match('/^[A-Za-z0-9]+$/', (string)$sharetype)) die("Invalid share type");
 $remoteaddress=$_POST['lsremoteaddress'];
 $sharefolder=$_POST['lssharefolder'];
 $user=$_POST['lsuser'];
@@ -33,7 +35,7 @@ else if($opt=='mount')
 
 function fTestFileshare($sharefolder)
 {
-  $output = shell_exec('sudo /opt/cryptolog/scripts/testmountpoint.sh '.$sharefolder);
+  $output = shell_exec('sudo /opt/cryptolog/scripts/testmountpoint.sh '.escapeshellarg($sharefolder));
   return trim($output);
 }
 ?>

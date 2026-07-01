@@ -1,3 +1,3 @@
 def legacy
-redirect_to(params.update(action:'main'))
+redirect_to(action: 'main')
 end

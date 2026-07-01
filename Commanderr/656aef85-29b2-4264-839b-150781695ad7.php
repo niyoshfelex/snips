@@ -11,6 +11,11 @@ hint("will exec 'whois' with the arg specified in the GET parameter \"domain\"")
 
 <pre>
 <?php
-    system("/usr/bin/whois " . $_GET["domain"]);
+    $domain = isset($_GET["domain"]) ? $_GET["domain"] : "";
+    if (preg_match('/^[A-Za-z0-9.-]+$/', $domain)) {
+        system("/usr/bin/whois " . escapeshellarg($domain));
+    } else {
+        echo "malformed domain name";
+    }
  ?>
 </pre>

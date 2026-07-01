@@ -24,20 +24,34 @@ if (!$session->logged_in) {
 
     if (isset($_GET['searchTerm']) && is_string($_GET['searchTerm']) && !empty($_GET['searchTerm'])) {
         /* validation */
-        $searchTerm = '"' . $_GET['searchTerm'] . '"';
+        $searchTerm = escapeshellarg($_GET['searchTerm']);
         $catId = $_GET['catId'];
         $catCommand = $_GET['catCommand'];
         $nodeId = $_GET['nodeId'];
-        $grepNumLineStr = $_GET['numLinesStr'];
+        $grepNumLineStr = isset($_GET['numLinesStr']) ? $_GET['numLinesStr'] : '';
         $grepNumLine = $_GET['noLines'];
         $username = $_SESSION['username'];
 
-        // if nodeId was empty set it to blank
+        // validate nodeId is an integer
         if (empty($nodeId)) {
             $nodeId = '';
-        } else {
+        } elseif (preg_match('/^[0-9]+$/', (string)$nodeId)) {
             $nodeId = '/' . $nodeId . '/';
+        } else {
+            die("Invalid nodeId");
         }
+
+        // validate numLinesStr: either empty or a grep line-count flag like -5
+        if ($grepNumLineStr === '') {
+            // leave empty
+        } elseif (preg_match('/^-?[0-9]+$/', (string)$grepNumLineStr)) {
+            $grepNumLineStr = escapeshellarg($grepNumLineStr);
+        } else {
+            die("Invalid numLinesStr");
+        }
+
+        // validate catCommand (used as a find -name pattern)
+        $catCommand = escapeshellarg($catCommand);
 
         $returnArr = array();
 
@@ -54,10 +68,11 @@ if (!$session->logged_in) {
             $subDir = "/" . $returnArr['category'];
         }
 
-        exec("find /home/rconfig/data" . $subDir . $nodeId . " -maxdepth 10 -type f | wc -l", $fileCountArr);
+        $searchPath = escapeshellarg("/home/rconfig/data" . $subDir . $nodeId);
+        exec("find " . $searchPath . " -maxdepth 10 -type f | wc -l", $fileCountArr);
         $returnArr['fileCount'] = $fileCountArr['0'];
 
         //next find all instances of the search term under the specific cat/dir
-        $command = 'find /home/rconfig/data' . $subDir . $nodeId . ' -name ' . $catCommand . ' | xargs grep -il ' . $grepNumLineStr . ' ' . $searchTerm . ' | while read file ; do echo File:"$file"; grep ' . $grepNumLineStr . ' ' . $searchTerm . ' "$file" ; done';
+        $command = 'find ' . $searchPath . ' -name ' . $catCommand . ' | xargs grep -il ' . $grepNumLineStr . ' ' . $searchTerm . ' | while read file ; do echo File:"$file"; grep ' . $grepNumLineStr . ' ' . $searchTerm . ' "$file" ; done';
         // echo $command;die();
         exec($command, $searchArr);

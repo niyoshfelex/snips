@@ -1,7 +1,11 @@
 <script>
+var ALLOWED_ORIGINS = ["https://trusted.example.com"];
 window.addEventListener('message', writeMessage, false);
 function writeMessage(event)
 {
-	document.getElementById("message").innerHTML = event.data;
+	if (ALLOWED_ORIGINS.indexOf(event.origin) === -1) {
+		return;
+	}
+	document.getElementById("message").textContent = event.data;
 }
 </script>

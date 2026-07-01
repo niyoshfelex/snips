@@ -19,7 +19,16 @@ class Template {
 
     public function getNexSlideUrl() {
         $nextSlide = $_GET['nextSlide'];
-        return filter_var($nextSlide, FILTER_VALIDATE_URL);
+        $url = filter_var($nextSlide, FILTER_VALIDATE_URL);
+        // Only allow http(s) schemes; reject javascript:, data:, vbscript:, etc. (CWE-79).
+        if ($url === false) {
+            return '';
+        }
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if ($scheme !== 'http' && $scheme !== 'https') {
+            return '';
+        }
+        return $url;
     }
 
     public function render() {

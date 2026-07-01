@@ -6,10 +6,16 @@
 if (in_array('fix_browser', $this->security) && isset($_SERVER['HTTP_USER_AGENT'])){
     $browser = $this->get('session.client.browser');
 
+    // Sanitize the User-Agent before it is stored in the serialized session
+    // blob: strip control/non-printable bytes and cap length so it cannot
+    // inject serialized object boundaries (CWE-502, Joomla CVE-2015-8562).
+    $userAgent = preg_replace('/[^\x20-\x7E]/', '', (string) $_SERVER['HTTP_USER_AGENT']);
+    $userAgent = substr($userAgent, 0, 255);
+
     if ($browser === null){
-        $this->set('session.client.browser', $_SERVER['HTTP_USER_AGENT']);
+        $this->set('session.client.browser', $userAgent);
     }
-    elseif ($_SERVER['HTTP_USER_AGENT'] !== $browser) {
+    elseif ($userAgent !== $browser) {
         // @todo remove code:                    $this->_state   =       'error';
         // @todo remove code:                    return false;
     }

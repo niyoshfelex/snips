@@ -1,5 +1,19 @@
 NextURI = DeQuoteString(Req.Location);
 ...
+// Only follow redirects that keep the same scheme (no http->https downgrade
+// or vice-versa) and the same host, preventing open-redirect/host substitution.
+{
+   URI OrigURI(Queue->Uri);
+   URI NewURIParsed(NextURI);
+   if ((NewURIParsed.Access != "http" && NewURIParsed.Access != "https") ||
+       NewURIParsed.Access != OrigURI.Access ||
+       NewURIParsed.Host != OrigURI.Host)
+   {
+      _error->Error("Refusing redirect to disallowed URI %s", NextURI.c_str());
+      Fail(true);
+      return;
+   }
+}
 Redirect(NextURI);
 
 // From apt-pkg/acquire-method.cc

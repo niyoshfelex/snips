@@ -11,6 +11,6 @@ public function __toString()
  if (isset($_GET['page']))
  
  
- { $pdfobject = unserialize(base64_decode($_GET['page'])); } 
+ { $pdfobject = unserialize(base64_decode($_GET['page']), ['allowed_classes' => false]); }
  
  else { $pdfobject = new File(); } ?> 

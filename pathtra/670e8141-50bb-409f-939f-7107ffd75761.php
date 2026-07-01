@@ -9,7 +9,23 @@ if (!(isset($_GET['file'])))
 
 $file = $_GET['file'];
 
-$path = $UploadDir . $file;
+// Reject stream wrappers (php://, data://, etc.).
+if (strpos($file, '://') !== false)
+  die();
+
+// Strip directory components; only allow a bare filename.
+$safeName = basename($file);
+$path = $UploadDir . $safeName;
+
+// Resolve and enforce containment within the upload directory.
+$realBase = realpath($UploadDir);
+$realPath = realpath($path);
+
+if ($realBase === false || $realPath === false ||
+    strpos($realPath, $realBase . DIRECTORY_SEPARATOR) !== 0)
+  die();
+
+$path = $realPath;
 
 if (!is_file($path))
   die();

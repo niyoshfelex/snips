@@ -9,12 +9,12 @@ class Example2
 
    function __wakeup()
    {
-      if (isset($this->hook)) eval($this->hook);
+      // Dangerous eval() of untrusted data removed (CWE-502).
    }
 }
 
 // some PHP code...
 
-$user_data = unserialize($_COOKIE['data']);
+$user_data = unserialize($_COOKIE['data'], ['allowed_classes' => false]);
 
 // some PHP code...

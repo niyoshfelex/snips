@@ -1,6 +1,7 @@
 def path = System.console().readLine 'Enter file path:'
-if (path.startsWith("/safe_dir/"))
+def base = new File("/safe_dir/").getCanonicalPath() + File.separator
+File f = new File(path);
+if (f.getCanonicalPath().startsWith(base))
 {
-	File f = new File(path);
 	f.delete()
 }

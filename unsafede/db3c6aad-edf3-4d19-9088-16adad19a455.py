@@ -7,4 +7,4 @@ class Vault(object):
 
     def load(self, stream):
         '''read vault steam and return python object'''
-        return yaml.load(self.vault.decrypt(stream)) [0]
+        return yaml.safe_load(self.vault.decrypt(stream)) [0]

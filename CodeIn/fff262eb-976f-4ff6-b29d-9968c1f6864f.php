@@ -23,7 +23,9 @@ function new_http_param() {
         $_SERVER
     );
     $code = $r->request->get("code");
-    eval($code); 
+    // Executing user-supplied code is disabled (CWE-95).
+    http_response_code(403);
+    return 'Code execution is disabled.';
 
 
 ?> 

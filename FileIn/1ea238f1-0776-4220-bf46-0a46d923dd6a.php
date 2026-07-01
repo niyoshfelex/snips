@@ -8,10 +8,18 @@
 </form>
 
 <?php
-   $file = str_replace('../', '', $_POST['file']);
-   if(isset($file))
+   if (isset($_POST['file']) && $_POST['file'] !== '')
    {
-       include("pages/$file");
+       $base = realpath(__DIR__ . '/pages');
+       $target = realpath($base . '/' . basename((string)$_POST['file']));
+       if ($base !== false && $target !== false && strpos($target, $base . DIRECTORY_SEPARATOR) === 0)
+       {
+           include($target);
+       }
+       else
+       {
+           echo 'Invalid file.';
+       }
    }
    else
    {

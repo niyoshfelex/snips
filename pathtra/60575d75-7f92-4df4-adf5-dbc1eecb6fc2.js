@@ -1,6 +1,7 @@
 const { ApolloServer, gql } = require('apollo-server');
 
 var fs = require('fs');
+var path = require('path');
 var express = require('express');
 var app = express();
 
@@ -51,11 +52,18 @@ const resolvers = {
     },
   };
 
-function readFile(path ){
+// Base directory that book files are confined to.
+const BASE_DIR = path.resolve(__dirname, 'books');
 
-  result = fs.readFileSync(path)
-  return result;
-
+function readFile(userPath){
+  // Only a filename is expected; strip any directory components.
+  const safeName = path.basename(String(userPath || ''));
+  const resolved = path.resolve(BASE_DIR, safeName);
+  const rel = path.relative(BASE_DIR, resolved);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error('Invalid path');
+  }
+  return fs.readFileSync(resolved);
 }
 
   // The ApolloServer constructor requires two parameters: your schema

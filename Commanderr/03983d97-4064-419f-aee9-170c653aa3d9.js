@@ -1,22 +1,34 @@
 const express = require('express');
 const router = express.Router()
 
-const { exec, spawn }  = require('child_process');
+const { execFile, spawn }  = require('child_process');
 
+// Only allow plain paths / hostnames: no shell metacharacters.
+const SAFE_ARG = /^[A-Za-z0-9._\-\/:]+$/;
 
 router.post('/ping', (req,res) => {
-    exec(`${req.body.url}`, (error) => {
+    const target = req.body.url;
+    if (typeof target !== 'string' || !SAFE_ARG.test(target)) {
+        return res.status(400).send('error');
+    }
+    // Run a fixed binary with the user value passed as a separate argument
+    // (no shell), so metacharacters cannot inject additional commands.
+    execFile('ping', ['-c', '1', target], (error) => {
         if (error) {
             return res.send('error');
         }
         res.send('pong')
     })
-    
+
 })
 
 router.post('/gzip', (req,res) => {
-    exec(
-        'gzip ' + req.query.file_path,
+    const filePath = req.query.file_path;
+    if (typeof filePath !== 'string' || !SAFE_ARG.test(filePath)) {
+        return res.status(400).send('error');
+    }
+    execFile(
+        'gzip', [filePath],
         function (err, data) {
           console.log('err: ', err)
           console.log('data: ', data);

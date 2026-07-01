@@ -10,6 +10,17 @@
 </form>
 
 <?php
-include("includes/".$_POST['library'].".php"); 
+$library = isset($_POST['library']) ? (string)$_POST['library'] : '';
+if (preg_match('/^[A-Za-z0-9_-]+$/', $library)) {
+    $base = realpath(__DIR__ . '/includes');
+    $target = realpath($base . '/' . basename($library) . '.php');
+    if ($base !== false && $target !== false && strpos($target, $base . DIRECTORY_SEPARATOR) === 0) {
+        include($target);
+    } else {
+        echo 'Invalid library.';
+    }
+} else {
+    echo 'Invalid library.';
+}
 ?>
 

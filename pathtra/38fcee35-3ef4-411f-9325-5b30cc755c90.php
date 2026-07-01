@@ -1,8 +1,32 @@
 <?php
-if​($_SERVER[​'REQUEST_METHOD'​] === ​"POST"​){ $fileContent[​'file'​] = ​false​; header(​'Content-Type: application/json'​); if​(​isset​($_POST[​'file'​])){
-header(​'Content-Type: application/json'​);
-$_POST[​'file'​] = str_replace( ​array​(​"../"​, ​"..""), "", $_POST['file']); if(strpos($_POST['file'], "​user.txt​") === false){
-$file = fopen("​/​var​/www/html/​" . $_POST['file'], "​r​"); $fileContent['file'] = fread($file,filesize($_POST['file'])); fclose();
-} }
-       echo json_encode($fileContent);
+if ($_SERVER['REQUEST_METHOD'] === "POST") {
+    header('Content-Type: application/json');
+    $fileContent = array('file' => false);
+
+    if (isset($_POST['file'])) {
+        $baseDir = '/var/www/html/';
+        $requested = (string) $_POST['file'];
+
+        // Reject stream wrappers (php://, data://, etc.).
+        if (strpos($requested, '://') !== false) {
+            echo json_encode($fileContent);
+            exit();
+        }
+
+        // Strip any directory components; only allow a bare filename.
+        $safeName = basename($requested);
+        $target = $baseDir . $safeName;
+
+        // Resolve and enforce containment within the base directory.
+        $realBase = realpath($baseDir);
+        $realTarget = realpath($target);
+
+        if ($realBase !== false && $realTarget !== false
+            && strpos($realTarget, $realBase . DIRECTORY_SEPARATOR) === 0
+            && is_file($realTarget)) {
+            $fileContent['file'] = file_get_contents($realTarget);
+        }
+    }
+
+    echo json_encode($fileContent);
 }

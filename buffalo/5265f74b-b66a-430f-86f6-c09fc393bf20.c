@@ -1,9 +1,12 @@
 #include <stdio.h>
+#include <string.h>
 int main () {
     char username[8];
     int allow = 0;
     printf external link("Enter your username, please: ");
-    gets(username); // user inputs "malicious"
+    if (fgets(username, sizeof(username), stdin) != NULL) {
+        username[strcspn(username, "\n")] = '\0';
+    }
     if (grantAccess(username)) {
         allow = 1;
     }
